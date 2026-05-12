@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JPG → EPS File Renamer Pro | Any Computer Work</title>
+  <meta name="description" content="CSV ফাইলে JPG থেকে EPS রিনেম করার অনলাইন টুল। কোনো সফটওয়্যার ইনস্টল ছাড়াই ব্রাউজারে চলে।" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg:     #0d0d1a;
+      --card:   #13132a;
+      --topbar: #0f2040;
+      --acc:    #e94560;
+      --cyan:   #00d2ff;
+      --green:  #00e676;
+      --orange: #ff9100;
+      --fg:     #dde0f0;
+      --dim:    #6677aa;
+      --entry:  #080818;
+      --border: #1e2248;
+      --shadow: 0 8px 32px rgba(0,0,0,.5);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--fg); min-height: 100vh; display: flex; flex-direction: column; }
+
+    /* ── TOPBAR ── */
+    .topbar {
+      background: var(--topbar);
+      padding: 0 20px;
+      height: 54px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 2px 16px rgba(0,0,0,.6);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .topbar-logo {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--cyan);
+      letter-spacing: .5px;
+      white-space: nowrap;
+      flex: 1;
+    }
+    .topbar-logo span { color: #fff; }
+    .topbar-status {
+      font-size: 12px;
+      color: #aac;
+      padding: 4px 14px;
+      background: rgba(255,255,255,.05);
+      border-radius: 20px;
+      white-space: nowrap;
+    }
+    .btn {
+      font-family: 'Inter', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 16px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all .18s;
+      white-space: nowrap;
+      letter-spacing: .3px;
+    }
+    .btn:hover { transform: translateY(-1px); filter: brightness(1.15); }
+    .btn:active { transform: translateY(0); }
+    .btn-blue  { background: #2196f3; color: #fff; }
+    .btn-red   { background: var(--acc); color: #fff; }
+    .btn-green { background: var(--green); color: #000; }
+    .btn-orange{ background: var(--orange); color: #000; }
+    .btn-dim   { background: #1e2248; color: var(--dim); }
+
+    /* ── MAIN 3-PANEL ── */
+    .main { display: flex; flex: 1; gap: 6px; padding: 6px; overflow: hidden; height: calc(100vh - 54px - 42px); }
+
+    /* LEFT */
+    .panel-left {
+      width: 230px;
+      flex-shrink: 0;
+      background: var(--card);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--border);
+    }
+    .panel-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px 6px;
+    }
+    .panel-hdr-title { font-size: 11px; font-weight: 700; color: var(--cyan); letter-spacing: 1px; text-transform: uppercase; }
+    .panel-hdr-count { font-size: 10px; color: var(--dim); }
+
+    #drop-zone {
+      flex: 1;
+      border: 2px dashed var(--border);
+      border-radius: 8px;
+      margin: 0 8px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: border-color .2s, background .2s;
+      position: relative;
+      overflow: hidden;
+    }
+    #drop-zone.has-files { border-style: solid; border-color: var(--border); }
+    #drop-zone.drag-over { border-color: var(--cyan); background: rgba(0,210,255,.06); }
+    #drop-zone:hover { border-color: #2196f3; }
+    .drop-hint { text-align: center; color: var(--dim); pointer-events: none; }
+    .drop-hint .icon { font-size: 28px; margin-bottom: 6px; }
+    .drop-hint p { font-size: 11px; line-height: 1.5; }
+
+    #file-list {
+      list-style: none;
+      width: 100%;
+      height: 100%;
+      overflow-y: auto;
+      padding: 6px;
+    }
+    #file-list li {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      margin-bottom: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--fg);
+      transition: background .15s;
+    }
+    #file-list li:hover { background: rgba(255,255,255,.06); }
+    #file-list li.selected { background: #1a3a6a; color: #fff; }
+    #file-list li.done { color: var(--green); }
+    #file-list li.processing { color: var(--orange); }
+
+    .out-box {
+      margin: 4px 8px 8px;
+      background: #080824;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 10px;
+    }
+    .out-box label { color: var(--orange); font-weight: 700; display: block; margin-bottom: 2px; }
+    .out-box span { color: var(--dim); word-break: break-all; }
+
+    /* CENTER */
+    .panel-center {
+      flex: 1;
+      background: var(--card);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .panel-center .panel-hdr { border-bottom: 1px solid var(--border); }
+
+    #preview-table-wrap {
+      flex: 1;
+      overflow: auto;
+    }
+    #preview-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+    }
+    #preview-table th {
+      background: var(--topbar);
+      color: var(--cyan);
+      padding: 7px 10px;
+      text-align: left;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .5px;
+      position: sticky;
+      top: 0;
+    }
+    #preview-table td {
+      padding: 5px 10px;
+      border-bottom: 1px solid var(--border);
+      color: var(--fg);
+    }
+    #preview-table tr:hover td { background: rgba(255,255,255,.04); }
+    #preview-table .highlight td:first-child { color: var(--cyan); font-weight: 600; }
+    .empty-state {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--dim);
+      font-size: 13px;
+      gap: 8px;
+    }
+    .empty-state .icon { font-size: 40px; }
+
+    /* RIGHT */
+    .panel-right {
+      width: 270px;
+      flex-shrink: 0;
+      background: var(--card);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--border);
+    }
+    .progress-wrap { padding: 4px 12px 0; }
+    .progress-bar-bg {
+      background: var(--entry);
+      border-radius: 10px;
+      height: 8px;
+      overflow: hidden;
+      margin-bottom: 4px;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), #0099cc);
+      border-radius: 10px;
+      transition: width .3s;
+    }
+    .progress-label { font-size: 11px; color: var(--green); font-weight: 700; text-align: center; margin-bottom: 4px; }
+
+    #log-box {
+      flex: 1;
+      background: var(--entry);
+      border-radius: 8px;
+      margin: 0 8px 8px;
+      padding: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      color: #aabbcc;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    /* FOOTER */
+    footer {
+      height: 42px;
+      background: #070712;
+      display: flex;
+      align-items: center;
+      padding: 0 20px;
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    footer .contact { font-size: 11px; color: #aabbdd; flex: 1; }
+    footer .contact strong { color: var(--cyan); }
+    footer .ver { font-size: 10px; color: var(--dim); }
+
+    /* SCROLLBAR */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+
+    /* DOWNLOAD TOAST */
+    .toast {
+      position: fixed;
+      bottom: 60px;
+      right: 20px;
+      background: var(--green);
+      color: #000;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 10px 20px;
+      border-radius: 10px;
+      box-shadow: var(--shadow);
+      transform: translateY(80px);
+      opacity: 0;
+      transition: all .3s;
+      z-index: 999;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+
+    input[type=file] { display: none; }
+
+    /* Responsive */
+    @media (max-width: 800px) {
+      .panel-left, .panel-right { width: 100%; }
+      .main { flex-direction: column; height: auto; overflow: visible; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-logo">📄 JPG → EPS <span>FILE RENAMER PRO</span></div>
+  <div class="topbar-status" id="top-status">Ready | v3.0 Web</div>
+  <button class="btn btn-blue" onclick="document.getElementById('file-input').click()">📁 ফাইল লোড</button>
+  <button class="btn btn-red" onclick="runProcess()" id="run-btn">▶ RUN</button>
+  <button class="btn btn-orange" onclick="clearAll()">🗑 Clear</button>
+  <input type="file" id="file-input" multiple accept=".csv,.txt,.tsv,*" onchange="handleFiles(this.files)" />
+</div>
+
+<!-- MAIN 3-PANEL -->
+<div class="main">
+
+  <!-- LEFT: File List -->
+  <div class="panel-left">
+    <div class="panel-hdr">
+      <span class="panel-hdr-title">ডেটা ফাইল</span>
+      <span class="panel-hdr-count" id="file-count">Files: 0</span>
+    </div>
+    <div id="drop-zone" onclick="document.getElementById('file-input').click()">
+      <div class="drop-hint" id="drop-hint">
+        <div class="icon">📂</div>
+        <p>ফাইল Drag করুন<br/>অথবা ক্লিক করুন</p>
+      </div>
+      <ul id="file-list"></ul>
+    </div>
+    <div class="out-box">
+      <label>📤 আউটপুট:</label>
+      <span>ব্রাউজার থেকে ডাউনলোড হবে</span>
+    </div>
+  </div>
+
+  <!-- CENTER: Preview -->
+  <div class="panel-center">
+    <div class="panel-hdr">
+      <span class="panel-hdr-title">ফাইল ডেটা প্রিভিউ</span>
+      <span class="panel-hdr-count" id="csv-info"></span>
+    </div>
+    <div id="preview-area" style="flex:1;overflow:hidden;display:flex;flex-direction:column;">
+      <div class="empty-state" id="empty-state">
+        <div class="icon">📋</div>
+        <span>ফাইল লোড করলে এখানে ডেটা দেখাবে</span>
+      </div>
+      <div id="preview-table-wrap" style="display:none;flex:1;overflow:auto;">
+        <table id="preview-table"><thead id="thead"></thead><tbody id="tbody"></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: Log -->
+  <div class="panel-right">
+    <div class="panel-hdr">
+      <span class="panel-hdr-title">Progress Log</span>
+      <button class="btn btn-dim" style="font-size:10px;padding:3px 10px;" onclick="clearLog()">Clear</button>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-bar-bg"><div class="progress-bar-fill" id="prog-fill"></div></div>
+      <div class="progress-label" id="prog-label">0%</div>
+    </div>
+    <div id="log-box"></div>
+  </div>
+
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="contact">📞 <strong>যোগাযোগ:</strong> যেকোনো কম্পিউটারের কাজ করা হয় | Any Computer Work</div>
+  <div class="ver">v3.0 Web Edition</div>
+</footer>
+
+<div class="toast" id="toast">✅ ফাইল ডাউনলোড হচ্ছে!</div>
+
+<script>
+// ── State ──────────────────────────────────────
+let loadedFiles = [];   // { name, content }
+let selectedIdx = -1;
+
+// ── Drag & Drop ────────────────────────────────
+const dropZone = document.getElementById('drop-zone');
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag-over');
+  handleFiles(e.dataTransfer.files);
+});
+
+function handleFiles(files) {
+  const arr = Array.from(files);
+  arr.forEach(file => {
+    if (loadedFiles.find(f => f.name === file.name)) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      loadedFiles.push({ name: file.name, content: e.target.result });
+      refreshFileList();
+      if (loadedFiles.length === 1) selectFile(0);
+    };
+    reader.readAsText(file, 'utf-8');
+  });
+}
+
+// ── File List ──────────────────────────────────
+function refreshFileList() {
+  const ul = document.getElementById('file-list');
+  const hint = document.getElementById('drop-hint');
+  ul.innerHTML = '';
+  loadedFiles.forEach((f, i) => {
+    const li = document.createElement('li');
+    li.textContent = f.name;
+    li.title = f.name;
+    li.className = i === selectedIdx ? 'selected' : '';
+    li.onclick = ev => { ev.stopPropagation(); selectFile(i); };
+    ul.appendChild(li);
+  });
+  document.getElementById('file-count').textContent = 'Files: ' + loadedFiles.length;
+  document.getElementById('top-status').textContent = loadedFiles.length + ' ফাইল লোড হয়েছে';
+  hint.style.display = loadedFiles.length ? 'none' : 'flex';
+  dropZone.classList.toggle('has-files', loadedFiles.length > 0);
+}
+
+function selectFile(idx) {
+  selectedIdx = idx;
+  document.querySelectorAll('#file-list li').forEach((li, i) => li.className = (i === idx ? 'selected' : (li.className.replace('selected',''))));
+  showPreview(loadedFiles[idx]);
+}
+
+// ── CSV Preview ────────────────────────────────
+function parseCSV(text) {
+  const lines = text.split(/\r?\n/).filter(l => l.trim());
+  // detect delimiter
+  const first = lines[0] || '';
+  const delim = (first.includes('\t') && !first.includes(',')) ? '\t' : ',';
+  return lines.map(line => {
+    const cols = []; let cur = ''; let inQ = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') { inQ = !inQ; continue; }
+      if (ch === delim && !inQ) { cols.push(cur); cur = ''; }
+      else cur += ch;
+    }
+    cols.push(cur);
+    return cols;
+  });
+}
+
+function showPreview(fileObj) {
+  const rows = parseCSV(fileObj.content);
+  const empty = document.getElementById('empty-state');
+  const wrap  = document.getElementById('preview-table-wrap');
+  const thead = document.getElementById('thead');
+  const tbody = document.getElementById('tbody');
+  const info  = document.getElementById('csv-info');
+
+  if (!rows.length) return;
+  empty.style.display = 'none';
+  wrap.style.display = 'block';
+
+  const headers = rows[0];
+  thead.innerHTML = '<tr>' + headers.map(h => `<th>${h || '—'}</th>`).join('') + '</tr>';
+  tbody.innerHTML = '';
+  rows.slice(1, 201).forEach(row => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = row.map(c => `<td>${c}</td>`).join('');
+    tbody.appendChild(tr);
+  });
+  info.textContent = fileObj.name + ' — ' + (rows.length - 1) + ' rows';
+}
+
+// ── Core Logic: JPG → EPS ──────────────────────
+function renameJpgToEps(text) {
+  const lines = text.split(/\r?\n/);
+  if (!lines.length) return { output: text, changed: 0, total: 0 };
+
+  const firstLine = lines[0];
+  const delim = (firstLine.includes('\t') && !firstLine.includes(',')) ? '\t' : ',';
+
+  // Find Filename column
+  const headerCols = firstLine.split(delim);
+  let colIdx = 0;
+  for (let i = 0; i < headerCols.length; i++) {
+    if (headerCols[i].replace(/"/g,'').trim().toLowerCase() === 'filename') {
+      colIdx = i; break;
+    }
+  }
+
+  let changed = 0, total = 0;
+  const outLines = lines.map((line, lineNum) => {
+    if (!line.trim()) return line;
+    const cols = line.split(delim);
+    if (lineNum === 0) {
+      // Check if header row has .jpg → if so, treat as data row
+      const val = (cols[colIdx] || '').replace(/"/g,'').trim().toLowerCase();
+      if (!val.endsWith('.jpg') && !val.endsWith('.jpeg')) return line;
+    }
+    total++;
+    const orig = (cols[colIdx] || '').replace(/"/g,'').trim();
+    if (orig.toLowerCase().endsWith('.jpg') || orig.toLowerCase().endsWith('.jpeg')) {
+      const newName = orig.replace(/\.(jpg|jpeg)$/i, '.eps');
+      const quoted = cols[colIdx].includes('"') ? `"${newName}"` : newName;
+      cols[colIdx] = quoted;
+      changed++;
+    }
+    return cols.join(delim);
+  });
+
+  return { output: outLines.join('\n'), changed, total };
+}
+
+// ── RUN ────────────────────────────────────────
+async function runProcess() {
+  if (!loadedFiles.length) { alert('আগে ফাইল লোড করুন!'); return; }
+  const btn = document.getElementById('run-btn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Processing...';
+  setProgress(0);
+  log('=' .repeat(36));
+  log('Files: ' + loadedFiles.length);
+  log('=' .repeat(36));
+
+  let totalChanged = 0;
+  for (let i = 0; i < loadedFiles.length; i++) {
+    const f = loadedFiles[i];
+    markProcessing(i);
+    log('\n--- ' + f.name + ' ---');
+    await sleep(30);
+
+    const { output, changed, total } = renameJpgToEps(f.content);
+    log('  Renamed ' + changed + '/' + total + ' rows');
+    totalChanged += changed;
+
+    // Download the file
+    downloadFile(f.name, output);
+    markDone(i);
+    setProgress(Math.round((i + 1) / loadedFiles.length * 100));
+    await sleep(200);
+  }
+
+  log('\n' + '=' .repeat(36));
+  log('DONE! ' + loadedFiles.length + ' ফাইল, ' + totalChanged + ' renamed');
+  log('=' .repeat(36));
+  document.getElementById('top-status').textContent = '✅ Done! ' + totalChanged + ' renamed';
+  showToast();
+  btn.disabled = false;
+  btn.textContent = '▶ RUN';
+}
+
+function downloadFile(name, content) {
+  const bom = '\uFEFF';
+  const blob = new Blob([bom + content], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name.replace(/\.(csv|txt|tsv)$/i, '_eps_renamed.$1') || name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1000);
+}
+
+// ── Helpers ────────────────────────────────────
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function setProgress(pct) {
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-label').textContent = pct + '%';
+}
+
+function log(msg) {
+  const box = document.getElementById('log-box');
+  box.textContent += msg + '\n';
+  box.scrollTop = box.scrollHeight;
+}
+
+function clearLog() { document.getElementById('log-box').textContent = ''; }
+
+function clearAll() {
+  loadedFiles = []; selectedIdx = -1;
+  refreshFileList();
+  document.getElementById('thead').innerHTML = '';
+  document.getElementById('tbody').innerHTML = '';
+  document.getElementById('empty-state').style.display = 'flex';
+  document.getElementById('preview-table-wrap').style.display = 'none';
+  document.getElementById('csv-info').textContent = '';
+  document.getElementById('top-status').textContent = 'Cleared';
+  setProgress(0);
+  clearLog();
+}
+
+function markProcessing(i) {
+  document.querySelectorAll('#file-list li')[i].className = 'processing';
+}
+function markDone(i) {
+  document.querySelectorAll('#file-list li')[i].className = 'done';
+}
+
+function showToast() {
+  const t = document.getElementById('toast');
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+</script>
+</body>
+</html>
